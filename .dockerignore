@@ -1,0 +1,11 @@
+node_modules
+dist
+data
+backups
+.git
+.env
+.env.*
+!.env.example
+*.sqlite*
+.DS_Store
+Spesifikasi-Teknis-Backend-Kulakan.md

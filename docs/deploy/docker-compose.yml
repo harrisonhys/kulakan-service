@@ -1,0 +1,27 @@
+services:
+  kulakan-service:
+    build: ./app
+    image: kulakan-service:latest
+    container_name: kulakan-service
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3022:3001"   # loopback only; exposed via Cloudflare Tunnel
+    volumes:
+      - kulakan-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  kulakan-data:

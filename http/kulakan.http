@@ -1,0 +1,46 @@
+# REST Client (VS Code: humao.rest-client) / JetBrains HTTP Client.
+# Jalankan backend: bun run dev (dan service auth di port 3000).
+#
+# access_token didapat dari service auth (POST /auth/google). Jangan commit token asli.
+
+@baseUrl = http://localhost:3001
+@authUrl = http://localhost:3000/api/v1
+@access_token = PASTE_ACCESS_TOKEN_HERE
+
+###############################################################################
+# 1. HEALTH & DOCS (publik)
+###############################################################################
+
+### Live
+GET {{baseUrl}}/health/live
+
+### Ready
+GET {{baseUrl}}/health/ready
+
+### OpenAPI JSON (Swagger UI: {{baseUrl}}/docs)
+GET {{baseUrl}}/docs/openapi.json
+
+###############################################################################
+# 2. LOGIN DI SERVICE AUTH
+###############################################################################
+
+### Login Google
+# @name login
+POST {{authUrl}}/auth/google
+Content-Type: application/json
+
+{
+  "id_token": "PASTE_GOOGLE_ID_TOKEN_HERE",
+  "device_name": "http-client"
+}
+
+###############################################################################
+# 3. API BISNIS (butuh Bearer; endpoint ditambah per tahap)
+###############################################################################
+
+### Tanpa token -> 401 UNAUTHENTICATED
+GET {{baseUrl}}/api/v1/me
+
+### Dengan token (404 NOT_FOUND sampai GET /me diimplementasikan di tahap 2)
+GET {{baseUrl}}/api/v1/me
+Authorization: Bearer {{access_token}}
