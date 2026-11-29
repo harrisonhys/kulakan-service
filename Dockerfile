@@ -11,15 +11,16 @@ COPY migrations ./migrations
 COPY tests ./tests
 # Compile on musl so the binary matches the alpine runtime.
 RUN bun test && bun build --compile --minify src/main.ts --outfile /out/kulakan-service
-RUN mkdir -p /out/data
+RUN mkdir -p /out/data /out/backups
 
 FROM alpine:${ALPINE_VERSION}
 RUN apk add --no-cache libstdc++ libgcc && adduser -D -H -u 10001 app
 COPY --from=build /out/kulakan-service /usr/local/bin/kulakan-service
 COPY --from=build --chown=10001:10001 /out/data /data
+COPY --from=build --chown=10001:10001 /out/backups /backups
 USER 10001
 ENV NODE_ENV=production PORT=3001 DATABASE_PATH=/data/kulakan.sqlite
-VOLUME /data
+VOLUME ["/data", "/backups"]
 EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=3s CMD ["kulakan-service","healthcheck"]
 ENTRYPOINT ["kulakan-service"]

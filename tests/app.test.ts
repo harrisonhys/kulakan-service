@@ -18,7 +18,7 @@ function server(auth: Partial<AuthClient> = {}) {
     auth: {
       verify: async (t) => {
         if (t !== "good") throw new AppError(401, "UNAUTHENTICATED", "x");
-        return { id: "u1" };
+        return { id: "u1", email: null, name: null };
       },
       ping: async () => true,
       ...auth,
@@ -57,10 +57,10 @@ describe("app", () => {
     s.close();
   });
 
-  test("authenticated unknown route is 404", async () => {
+  test("authenticated user without store gets STORE_SETUP_REQUIRED on business routes", async () => {
     const { s, url } = server();
     const res = await fetch(`${url}/api/v1/nope`, { headers: { Authorization: "Bearer good" } });
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(409);
     s.close();
   });
 

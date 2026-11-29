@@ -3,6 +3,7 @@ import { loadConfig } from "./config";
 import { createAuthClient } from "./infra/auth";
 import { migrate, openDatabase } from "./infra/db";
 import { createLogger } from "./shared/logger";
+import { expireUserBackups, operationalBackup, reconcile } from "./modules/backups/ops";
 
 const VERSION = "0.1.0";
 
@@ -42,6 +43,24 @@ async function main() {
       db.close();
       return;
     }
+    case "backup": {
+      // Operational snapshot (VACUUM INTO) + retention of per-store backups. Run from cron, not from requests.
+      const config = loadConfig();
+      const file = operationalBackup(config);
+      const db = openDatabase(config.DATABASE_PATH);
+      const expired = expireUserBackups(db, config, Math.floor(Date.now() / 1000));
+      db.close();
+      console.log(JSON.stringify({ event: "backup_done", file, expired_user_backups: expired }));
+      return;
+    }
+    case "reconcile": {
+      const config = loadConfig();
+      const db = openDatabase(config.DATABASE_PATH);
+      const bad = reconcile(db);
+      db.close();
+      console.log(JSON.stringify({ event: "reconcile_done", violations: bad }));
+      process.exit(bad.length ? 3 : 0);
+    }
     case "healthcheck": {
       const port = process.env.PORT ?? "3001";
       const res = await fetch(`http://127.0.0.1:${port}/health/live`).catch(() => null);
@@ -51,7 +70,7 @@ async function main() {
       console.log(VERSION);
       return;
     default:
-      console.error(`Unknown command: ${cmd}. Use serve|migrate|healthcheck|version`);
+      console.error(`Unknown command: ${cmd}. Use serve|migrate|backup|reconcile|healthcheck|version`);
       process.exit(2);
   }
 }

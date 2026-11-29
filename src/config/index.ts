@@ -15,11 +15,18 @@ const schema = z.object({
   BODY_LIMIT_KIB: z.coerce.number().int().min(1).default(256),
   BUSINESS_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(120),
   PRE_AUTH_IP_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
+  BACKUP_DIR: z.string().min(1).optional(),
+  BACKUP_SIGNING_KEY: z.string().min(32).optional(),
+  BACKUP_KEY_ID: z.string().min(1).max(64).optional(),
+  BACKUP_RETENTION_DAYS: z.coerce.number().int().min(1).default(7),
+  BACKUP_MAX_SIZE_MIB: z.coerce.number().int().min(1).default(25),
   TRUST_PROXY: z.string().optional(),
   LOG_LEVEL: z.enum(["debug", "info", "warn", "error"]).default("info"),
 });
 
 export type Config = z.infer<typeof schema>;
+
+const backupVars = ["BACKUP_DIR", "BACKUP_SIGNING_KEY", "BACKUP_KEY_ID"] as const;
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): Config {
   const cleaned = Object.fromEntries(Object.entries(env).filter(([, v]) => v !== undefined && v !== ""));
@@ -28,5 +35,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
     throw new Error(`Invalid configuration: ${issues}`);
   }
+  const set = backupVars.filter((k) => parsed.data[k]);
+  if (set.length && set.length < backupVars.length)
+    throw new Error(`Invalid configuration: ${backupVars.join(", ")} must be set together`);
   return parsed.data;
 }

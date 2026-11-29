@@ -5,10 +5,13 @@ services:
     container_name: kulakan-service
     restart: unless-stopped
     env_file: .env
+    environment:
+      BACKUP_DIR: /backups
     ports:
       - "127.0.0.1:3022:3001"   # loopback only; exposed via Cloudflare Tunnel
     volumes:
       - kulakan-data:/data
+      - kulakan-backups:/backups
     read_only: true
     tmpfs:
       - /tmp
@@ -25,3 +28,4 @@ services:
 
 volumes:
   kulakan-data:
+  kulakan-backups:

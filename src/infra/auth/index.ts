@@ -11,7 +11,7 @@ const meSchema = z.object({
   }),
 });
 
-export type AuthUser = { id: string };
+export type AuthUser = { id: string; email: string | null; name: string | null };
 
 export interface AuthClient {
   verify(bearerToken: string, requestId: string): Promise<AuthUser>;
@@ -45,7 +45,8 @@ export function createAuthClient(baseUrl: string, timeoutMs: number): AuthClient
       if (res.status === 200) {
         const parsed = meSchema.safeParse(await res.json().catch(() => null));
         if (!parsed.success) throw unavailable();
-        return { id: parsed.data.data.user.id };
+        const u = parsed.data.data.user;
+        return { id: u.id, email: u.email ?? null, name: u.name ?? null };
       }
       if (res.status === 401) {
         const body = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;

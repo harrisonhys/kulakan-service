@@ -41,3 +41,19 @@ export function dbReady(db: Database): boolean {
     return false;
   }
 }
+
+export type Param = string | number | null;
+
+export function all<T>(db: Database, sql: string, ...params: Param[]): T[] {
+  return db.query(sql).all(...params) as T[];
+}
+export function get<T>(db: Database, sql: string, ...params: Param[]): T | null {
+  return (db.query(sql).get(...params) as T | null) ?? null;
+}
+export function run(db: Database, sql: string, ...params: Param[]): number {
+  return db.query(sql).run(...params).changes;
+}
+/** Consistent snapshot for list + summary reads. */
+export function readTx<T>(db: Database, fn: () => T): T {
+  return db.transaction(fn)();
+}
