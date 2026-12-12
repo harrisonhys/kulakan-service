@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kulakan — Profil & Laporan</title>
+  <link rel="stylesheet" href="/web/style.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="/web/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/">K<span>✳</span> kulakan<span class="brand-dot">.</span></a><span class="top-label">RUANG PEMILIK TOKO</span><button id="logout" class="text-button" hidden>Keluar <span>↗</span></button></header>
+  <main>
+    <section id="login" class="login-layout">
+      <div class="login-copy"><div class="eyebrow"><span></span> SELAMAT DATANG DI KULAKAN</div><h1>Semua cerita<br>tokomu, <em>di sini.</em></h1><p>Pantau perjalanan usahamu dengan lebih tenang. Profil toko dan laporan penjualan, semua dalam satu tempat.</p><div class="login-note"><span>✳</span> DIBUAT UNTUK USAHA YANG TERUS TUMBUH</div></div>
+      <div class="login-card"><div class="card-icon">✳</div><p class="overline">MULAI DARI SINI</p><h2>Senang bertemu<br>denganmu.</h2><p>Masuk untuk melihat profil dan laporan tokomu.</p><div id="google-button"></div><p id="login-message" class="hint" role="status">Menyiapkan login Google...</p><div class="card-footer">AMAN &amp; PRAKTIS <span>✦</span> KULAKAN</div></div>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="welcome"><div><div class="eyebrow"><span></span> RINGKASAN USAHA</div><h1>Halo, <em id="greeting">pemilik toko.</em></h1><p>Semoga harimu dan tokomu selalu menyenangkan.</p></div><div class="date-badge"><span>✳</span><div><small>HARI INI</small><strong id="today"></strong></div></div></div>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div class="section-heading"><div><p class="overline">TOKO ANDA</p><h2>Profil toko <span>↗</span></h2></div><span class="section-index">01 / PROFIL</span></div>
+      <div id="profile" class="profile-card"></div>
+      <div class="section-heading report-heading"><div><p class="overline">ANGKA YANG BERMAKNA</p><h2>Laporan usaha <span>↗</span></h2></div><span class="section-index">02 / LAPORAN</span></div>
+      <div class="report-toolbar"><div class="tabs"><button id="daily" class="active">Harian</button><button id="monthly">Bulanan</button></div><label class="date-control"><span id="period-label">Pilih tanggal</span><input id="period" type="date" aria-label="Pilih periode laporan"></label></div>
+      <div id="report"><div class="empty">Memuat laporan...</div></div>
+    </section>
+  </main>
+  <footer><span>© KULAKAN</span><span>UNTUK SETIAP LANGKAH USAHAMU <b>✳</b></span></footer>
+</body></html>

@@ -10,6 +10,7 @@ const schema = z.object({
     .url()
     .refine((v) => /^https?:$/.test(new URL(v).protocol), "must be http(s)"),
   AUTH_ISSUER_ID: z.string().min(1),
+  GOOGLE_WEB_CLIENT_ID: z.string().min(1).optional(),
   AUTH_TIMEOUT_MS: z.coerce.number().int().min(100).max(10000).default(2000),
   STORE_TIMEZONE: z.literal("Asia/Jakarta").default("Asia/Jakarta"),
   BODY_LIMIT_KIB: z.coerce.number().int().min(1).default(256),

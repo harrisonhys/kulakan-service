@@ -1,4 +1,5 @@
 import express from "express";
+import { resolve } from "node:path";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import type { Database } from "bun:sqlite";
@@ -26,7 +27,14 @@ export function createApp(input: { config: Config; db: Database; auth: AuthClien
   if (config.TRUST_PROXY) app.set("trust proxy", /^\d+$/.test(config.TRUST_PROXY) ? Number(config.TRUST_PROXY) : config.TRUST_PROXY);
 
   app.use(requestId);
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: { directives: {
+    defaultSrc: ["'self'"],
+    scriptSrc: ["'self'", "https://accounts.google.com"],
+    styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://accounts.google.com"],
+    fontSrc: ["'self'", "https://fonts.gstatic.com"],
+    frameSrc: ["https://accounts.google.com"],
+    connectSrc: ["'self'", "https://accounts.google.com"],
+  } }, crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" } }));
   app.use((req, res, next) => {
     const start = performance.now();
     res.on("finish", () =>
@@ -40,6 +48,29 @@ export function createApp(input: { config: Config; db: Database; auth: AuthClien
     );
     next();
   });
+
+  // Browser login exchanges the Google credential with the existing auth service.
+  app.get("/web/config", noStore, (_req, res) => res.json({ googleClientId: config.GOOGLE_WEB_CLIENT_ID ?? null }));
+  app.post("/web/auth/google", noStore, rateLimit({ windowMs: 60_000, limit: config.PRE_AUTH_IP_LIMIT_PER_MINUTE }), express.json({ limit: "16kb" }), async (req, res) => {
+    if (typeof req.body?.id_token !== "string" || !req.body.id_token || req.body.id_token.length > 12000) {
+      res.status(400).json({ error: { message: "Kredensial Google tidak valid." } });
+      return;
+    }
+    try {
+      const response = await fetch(`${new URL(config.AUTH_BASE_URL).origin}/api/v1/auth/google`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id_token: req.body.id_token, device_name: "Kulakan Web" }),
+        redirect: "error", signal: AbortSignal.timeout(config.AUTH_TIMEOUT_MS),
+      });
+      if (!response.ok) { res.status(response.status >= 500 ? 503 : response.status).json({ error: { message: "Login gagal. Silakan coba lagi." } }); return; }
+      const body = await response.json() as { data?: { tokens?: { access_token?: unknown } } };
+      if (typeof body.data?.tokens?.access_token !== "string") throw new Error("Invalid auth response");
+      // Keep refresh tokens out of the browser; a new Google login starts a new session.
+      res.json({ data: { tokens: { access_token: body.data.tokens.access_token } } });
+    } catch { res.status(503).json({ error: { message: "Layanan autentikasi belum tersedia." } }); }
+  });
+  app.use("/web", express.static(resolve(process.cwd(), "public"), { index: false }));
+  app.get("/", (_req, res) => res.sendFile(resolve(process.cwd(), "public/index.html")));
 
   // Health endpoints: public, unthrottled, no config leakage.
   let authCache = { at: 0, ok: false };
